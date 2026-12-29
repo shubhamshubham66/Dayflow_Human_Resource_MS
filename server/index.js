@@ -7,8 +7,22 @@ const connectDB = require('./config/db');
 // Load environment variables
 dotenv.config();
 
-// Connect to MongoDB
-connectDB();
+// Connect and provision the configured initial administrator before accepting requests.
+async function initializeDatabase() {
+  await connectDB();
+  if (!process.env.ADMIN_PASSWORD || !process.env.ADMIN_EMAIL) return;
+  const User = require('./models/User');
+  const employeeId = (process.env.ADMIN_USERNAME || 'shubhamshubham66').trim().toUpperCase();
+  const email = process.env.ADMIN_EMAIL.trim().toLowerCase();
+  const existing = await User.findOne({ $or: [{ employeeId }, { email }] });
+  if (existing) {
+    if (existing.employeeId === employeeId && existing.email === email && existing.role === 'admin') console.log('Configured admin already exists.');
+    else console.warn('Admin provisioning skipped: existing account conflict.');
+    return;
+  }
+  await User.create({ employeeId, fullName: 'Shubham', email, password: process.env.ADMIN_PASSWORD, role: 'admin', isVerified: true, isEmailVerified: true });
+  console.log('Configured admin created.');
+}
 
 const app = express();
 
@@ -131,7 +145,7 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
+initializeDatabase().then(() => app.listen(PORT, () => {
   console.log(`
   ╔═══════════════════════════════════════╗
   ║   🌊 Dayflow HRMS API Server         ║
@@ -139,7 +153,7 @@ app.listen(PORT, () => {
   ║   Environment: ${process.env.NODE_ENV || 'development'}       ║
   ╚═══════════════════════════════════════╝
   `);
-});
+})).catch(() => { console.error('Database initialization failed.'); process.exit(1); });
 
 // ============================================
 // KEEP ALIVE (Prevent Render free tier sleep)
