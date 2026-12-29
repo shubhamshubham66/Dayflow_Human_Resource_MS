@@ -38,7 +38,7 @@ import { useAuth } from '../context/AuthContext';
 import employeeService from '../services/employeeService';
 import seedService from '../services/seedService';
 
-const AdminDashboard = () => {
+const AdminDashboard = ({ employeesOnly = false }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -113,6 +113,7 @@ const AdminDashboard = () => {
       // Refresh stats
       const statsData = await employeeService.getDashboardStats();
       setStats(statsData.data);
+      await fetchEmployees(1);
     } catch (error) {
       toast.error('Failed to seed data');
     } finally {
@@ -132,7 +133,7 @@ const AdminDashboard = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Admin Dashboard</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">{employeesOnly ? 'Employee Management' : 'Admin Dashboard'}</h1>
           <p className="mt-1 text-gray-500">Welcome back, {user?.fullName || 'Admin'}.</p>
         </div>
         <Button variant="secondary" size="sm" icon={Database} isLoading={seeding} onClick={handleSeedData}>
@@ -140,6 +141,7 @@ const AdminDashboard = () => {
         </Button>
       </div>
 
+      {!employeesOnly && <>
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         {statCards.map((stat, i) => (
@@ -217,6 +219,7 @@ const AdminDashboard = () => {
         </ResponsiveContainer>
       </Card>
 
+      </>}
       {/* Employee Table */}
       <Card padding="none" className="overflow-hidden">
         <div className="px-5 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
