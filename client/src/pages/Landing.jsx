@@ -1,3 +1,4 @@
+import DeveloperCredit from '../components/layout/DeveloperCredit';
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import ChatWidget from '../components/ChatWidget';
@@ -598,6 +599,7 @@ const Footer = () => {
           </div>
         </div>
         <div className="pt-8 border-t border-gray-800 text-center">
+          <DeveloperCredit dark />
           <p className="text-sm text-gray-500">&copy; {new Date().getFullYear()} Dayflow. All rights reserved.</p>
         </div>
       </div>
