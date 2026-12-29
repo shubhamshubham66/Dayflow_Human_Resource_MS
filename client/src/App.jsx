@@ -105,7 +105,7 @@ const App = () => {
       />
       <Route
         path="/employees"
-        element={<ProtectedRoute allowedRoles={['admin']}><Navigate to="/admin-dashboard" replace /></ProtectedRoute>}
+        element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard key="employees" employeesOnly /></ProtectedRoute>}
       />
       <Route
         path="/attendance-manage"
