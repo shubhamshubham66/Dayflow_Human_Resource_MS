@@ -112,6 +112,7 @@ Generated on: ${new Date(slip.createdAt).toLocaleDateString()}
         <p className="mt-1 text-gray-500">View your salary structure and download payslips.</p>
       </div>
 
+      <PayrollDemo />
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <Card className="bg-gradient-to-br from-primary-500 to-primary-700 text-white">
