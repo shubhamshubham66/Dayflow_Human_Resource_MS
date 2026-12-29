@@ -1,3 +1,4 @@
+import DeveloperCredit from './DeveloperCredit';
 import React, { useState } from 'react';
 import Navbar from './Navbar';
 import Sidebar from './Sidebar';
@@ -25,6 +26,7 @@ const DashboardLayout = ({ children }) => {
       <main className="pt-16 lg:pl-64 min-h-screen">
         <div className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto">
           {children}
+          <footer className="mt-8 border-t border-gray-200"><DeveloperCredit /></footer>
         </div>
       </main>
     </div>
