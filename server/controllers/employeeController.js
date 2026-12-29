@@ -1,3 +1,4 @@
+const Leave = require('../models/Leave');
 const User = require('../models/User');
 const Activity = require('../models/Activity');
 
@@ -252,6 +253,7 @@ const getDashboardStats = async (req, res) => {
       activeEmployees,
       departmentCounts,
       recentJoinees,
+      pendingLeaveRequests,
     ] = await Promise.all([
       User.countDocuments({}),
       User.countDocuments({ isActive: true }),
@@ -265,6 +267,7 @@ const getDashboardStats = async (req, res) => {
         .sort({ createdAt: -1 })
         .limit(5)
         .select('fullName employeeId department designation createdAt profilePicture'),
+      Leave.countDocuments({ status: 'pending' }),
     ]);
 
     res.status(200).json({
@@ -274,7 +277,7 @@ const getDashboardStats = async (req, res) => {
         activeEmployees,
         inactiveEmployees: totalEmployees - activeEmployees,
         // Placeholder stats (will be real in Phase 3 & 4)
-        pendingLeaveRequests: 0,
+        pendingLeaveRequests,
         todayAttendancePercent: 0,
         departmentBreakdown: departmentCounts,
         recentJoinees,
