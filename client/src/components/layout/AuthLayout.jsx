@@ -1,3 +1,4 @@
+import DeveloperCredit from './DeveloperCredit';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Logo from '../ui/Logo';
@@ -44,6 +45,7 @@ const AuthLayout = ({ children, title, subtitle }) => {
 
       {/* Footer */}
       <footer className="p-6 text-center">
+        <DeveloperCredit />
         <p className="text-xs text-gray-400">
           © {new Date().getFullYear()} Dayflow HRMS. All rights reserved.
         </p>
