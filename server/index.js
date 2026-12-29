@@ -36,7 +36,11 @@ app.set('trust proxy', 1);
 // CORS - allow frontend origin with credentials
 // Supports multiple origins for development + production
 const allowedOrigins = [
-  process.env.CLIENT_URL,
+  ...(process.env.CLIENT_URL || '').split(',').map(value => value.trim().replace(/\/$/, '')),
+  'https://dayflow.byshubh.co.in',
+  'https://dayflow-human-resource-ms.vercel.app',
+  'https://dayflow-human-resource-ms-logic7.vercel.app',
+  'https://dayflow-human-resource-ms-git-phase1-foundation-auth-logic7.vercel.app',
   'http://localhost:5173',
   'http://localhost:3000',
 ].filter(Boolean);
@@ -50,7 +54,7 @@ app.use(
       if (process.env.NODE_ENV !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) {
         return callback(null, true);
       }
-      if (allowedOrigins.some((allowed) => origin.startsWith(allowed) || origin.includes('vercel.app'))) {
+      if (allowedOrigins.includes(origin) || /^https:\/\/dayflow-human-resource-[a-z0-9]+-logic7\.vercel\.app$/.test(origin)) {
         return callback(null, true);
       }
       callback(new Error('Not allowed by CORS'));
