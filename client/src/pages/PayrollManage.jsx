@@ -45,7 +45,7 @@ const PayrollManage = () => {
     year: new Date().getFullYear(),
     earnings: { basic: 0, hra: 0, allowances: 0, bonus: 0, overtime: 0 },
     deductions: { tax: 0, insurance: 0, providentFund: 0, other: 0 },
-    currency: 'USD',
+    currency: 'INR',
     notes: '',
   });
 
@@ -95,11 +95,12 @@ const PayrollManage = () => {
 
   // Fetch employee list for form
   const openForm = async () => {
+    setForm(prev => ({...prev, month: selectedMonth, year: selectedYear}));
     setShowForm(true);
     try {
       const data = await employeeService.getAll({ limit: 100 });
       setEmployees(data.data || []);
-    } catch (e) { /* ignore */ }
+    } catch (e) { toast.error('Could not load employees'); }
   };
 
   const handleGenerate = async (e) => {
@@ -116,7 +117,7 @@ const PayrollManage = () => {
       await payrollService.generate(form);
       toast.success('Payroll generated successfully!');
       setShowForm(false);
-      setForm({ employeeId: '', month: selectedMonth, year: selectedYear, earnings: { basic: 0, hra: 0, allowances: 0, bonus: 0, overtime: 0 }, deductions: { tax: 0, insurance: 0, providentFund: 0, other: 0 }, currency: 'USD', notes: '' });
+      setForm({ employeeId: '', month: selectedMonth, year: selectedYear, earnings: { basic: 0, hra: 0, allowances: 0, bonus: 0, overtime: 0 }, deductions: { tax: 0, insurance: 0, providentFund: 0, other: 0 }, currency: 'INR', notes: '' });
       fetchPayrolls(1);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to generate payroll');
@@ -125,17 +126,22 @@ const PayrollManage = () => {
     }
   };
 
+  const [checkout, setCheckout] = useState(null);
+  const [paying, setPaying] = useState(false);
   const markAsPaid = async (id) => {
+    if (paying) return;
+    setPaying(true);
     try {
       await payrollService.updateStatus(id, 'paid');
-      toast.success('Marked as paid');
+      toast.success('Demo payout recorded');
+      setCheckout(null);
       fetchPayrolls(pagination.page);
     } catch (e) {
       toast.error('Failed to update status');
-    }
+    } finally { setPaying(false); }
   };
 
-  const formatCurrency = (amt) => `$${(amt || 0).toLocaleString()}`;
+  const formatCurrency = (amt, currency = 'INR') => new Intl.NumberFormat('en-IN', {style:'currency', currency}).format(amt || 0);
   const monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   const gross = Object.values(form.earnings).reduce((s, v) => s + (parseFloat(v) || 0), 0);
@@ -212,6 +218,7 @@ const PayrollManage = () => {
               </div>
             </div>
 
+            <div><p className="text-sm font-semibold mb-2">Quick salary amount (INR)</p><div className="flex flex-wrap gap-2">{[20000,25000,30000,40000,50000,75000].map(amount => <button type="button" key={amount} onClick={() => setForm(prev => ({...prev,currency:'INR',earnings:{basic:amount,hra:0,allowances:0,bonus:0,overtime:0}}))} className="border rounded-lg px-4 py-2 hover:bg-blue-50">₹{amount.toLocaleString('en-IN')}</button>)}</div></div>
             {/* Earnings */}
             <div>
               <h3 className="text-sm font-semibold text-green-700 mb-2">Earnings</h3>
@@ -286,13 +293,13 @@ const PayrollManage = () => {
                 </div>
                 <div className="flex items-center gap-4">
                   <div className="text-right hidden sm:block">
-                    <p className="text-sm font-semibold text-gray-800">{formatCurrency(p.netSalary)}</p>
+                    <p className="text-sm font-semibold text-gray-800">{formatCurrency(p.netSalary, p.currency || 'INR')}</p>
                     <p className="text-xs text-gray-400">Net</p>
                   </div>
                   {p.status === 'generated' ? (
-                    <button onClick={() => markAsPaid(p._id)}
+                    <button onClick={() => setCheckout(p)}
                       className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-green-700 bg-green-50 rounded-lg hover:bg-green-100 border border-green-200 transition-colors">
-                      <CheckCircle className="w-3.5 h-3.5" /> Mark Paid
+                      <CheckCircle className="w-3.5 h-3.5" /> Pay Salary
                     </button>
                   ) : (
                     <Badge variant="success">Paid</Badge>
@@ -302,7 +309,7 @@ const PayrollManage = () => {
             ))}
           </div>
         ) : (
-          <EmptyState icon={DollarSign} title="No payroll records" description="Generate payroll for this period." />
+          <div className="py-8 text-center"><EmptyState icon={DollarSign} title="No payroll records yet" description="Select an employee and create their monthly salary." /><Button icon={Plus} onClick={openForm}>Add Employee Salary</Button></div>
         )}
 
         {pagination.totalPages > 1 && (
@@ -317,6 +324,7 @@ const PayrollManage = () => {
           </div>
         )}
       </Card>
+      {checkout && <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><div className="bg-white rounded-xl p-6 max-w-md w-full space-y-4"><h2 className="text-xl font-bold text-blue-800">Razorpay-style Demo Checkout</h2><p className="text-sm text-gray-500">Simulation only — no real money transferred.</p><p>{checkout.employee?.fullName}</p><p className="text-3xl font-bold">{formatCurrency(checkout.netSalary, checkout.currency || 'INR')}</p><Button disabled={paying} onClick={() => markAsPaid(checkout._id)}>{paying ? 'Processing…' : 'Simulate successful payout'}</Button><button disabled={paying} onClick={() => setCheckout(null)} className="block w-full border rounded-lg p-2">Cancel</button></div></div>}
     </DashboardLayout>
   );
 };
