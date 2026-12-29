@@ -30,6 +30,7 @@ import Badge from '../components/ui/Badge';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import { useAuth } from '../context/AuthContext';
 import employeeService from '../services/employeeService';
+import payrollService from '../services/payrollService';
 
 /**
  * Profile Page — Shared between Employee (self) and Admin (viewing any employee)
@@ -48,6 +49,11 @@ const Profile = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState({});
   const [saving, setSaving] = useState(false);
+  const [demoAmount, setDemoAmount] = useState(25000);
+  const [period, setPeriod] = useState(new Date().toISOString().slice(0,7));
+  const [checkout, setCheckout] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [receipt, setReceipt] = useState(null);
 
   // Determine if viewing own profile or another employee's
   const isOwnProfile = !id || id === currentUser?.id;
@@ -88,6 +94,20 @@ const Profile = () => {
     };
     fetchProfile();
   }, [id, isOwnProfile, navigate]);
+
+  const payDemo = async () => {
+    if (!isAdmin || paying || !Number.isFinite(Number(demoAmount)) || Number(demoAmount) <= 0 || !period) return;
+    setPaying(true);
+    try {
+      const [year, month] = period.split('-').map(Number);
+      const result = await payrollService.generate({ employeeId: profile._id || profile.id || id || currentUser.id, month, year, earnings: { basic: Number(demoAmount) }, deductions: {}, currency: 'INR', notes: 'DEMO payout - no real funds transferred' });
+      const paid = await payrollService.updateStatus(result.data._id, 'paid');
+      setReceipt(paid.data);
+      setCheckout(false);
+      toast.success('Demo salary payment recorded');
+    } catch (error) { toast.error(error.response?.data?.message || 'Demo payment failed'); }
+    finally { setPaying(false); }
+  };
 
   // Start editing
   const handleEdit = () => {
@@ -511,6 +531,20 @@ const Profile = () => {
           <Card>
             <h3 className="text-base font-semibold text-gray-800 mb-6">Salary Structure</h3>
 
+            {isAdmin && (
+              <div className="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-5 space-y-4">
+                <div className="flex flex-wrap justify-between items-center gap-2"><h3 className="font-bold text-blue-900">Employee Salary Payment</h3><span className="text-xs font-bold text-blue-700">DEMO MODE · No real money</span></div>
+                <p className="text-sm text-gray-600">Pay {profile.fullName} for a selected payroll month.</p>
+                <div className="flex flex-wrap gap-2">{[20000,25000,30000,40000,50000].map(amount => <button key={amount} type="button" onClick={() => {setDemoAmount(amount);setReceipt(null);}} className={Number(demoAmount) === amount ? 'rounded-lg bg-blue-700 text-white px-4 py-2' : 'rounded-lg border bg-white px-4 py-2'}>₹{amount.toLocaleString('en-IN')}</button>)}</div>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <label className="text-sm">Custom amount (INR)<input type="number" min="1" step="1" value={demoAmount} onChange={e => {setDemoAmount(e.target.value);setReceipt(null);}} className="block w-full rounded-lg border p-3 bg-white"/></label>
+                  <label className="text-sm">Salary month<input type="month" value={period} onChange={e => {setPeriod(e.target.value);setReceipt(null);}} className="block w-full rounded-lg border p-3 bg-white"/></label>
+                </div>
+                <button disabled={paying || !period || !(Number(demoAmount)>0)} onClick={() => setCheckout(true)} className="rounded-lg bg-blue-700 text-white px-5 py-3 disabled:opacity-50">Pay Salary · ₹{Number(demoAmount).toLocaleString('en-IN')}</button>
+                {receipt && <div className="rounded-lg bg-green-100 p-3 text-green-800">Demo payment recorded · ₹{receipt.netSalary} · Payroll reference {receipt._id}</div>}
+                {checkout && <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-4"><h2 className="text-xl font-bold text-blue-800">Razorpay-style Demo Checkout</h2><p className="text-sm text-gray-500">Simulation only. No payment details or actual funds required.</p><p>{profile.fullName} · {period}</p><p className="text-3xl font-bold">₹{Number(demoAmount).toLocaleString('en-IN')}</p><button disabled={paying} onClick={payDemo} className="w-full rounded-lg bg-blue-700 p-3 text-white">{paying ? 'Processing…' : 'Simulate successful payout'}</button><button disabled={paying} onClick={() => setCheckout(false)} className="w-full rounded-lg border p-2">Cancel</button></div></div>}
+              </div>
+            )}
             {/* Only admin can see salary details for other employees */}
             {(!isOwnProfile && !isAdmin) ? (
               <div className="text-center py-12 text-gray-500">
