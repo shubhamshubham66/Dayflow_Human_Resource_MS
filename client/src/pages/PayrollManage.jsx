@@ -1,3 +1,4 @@
+import PayrollDemo from '../components/payroll/PayrollDemo';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   DollarSign,
@@ -315,6 +316,7 @@ const PayrollManage = () => {
           </div>
         )}
       </Card>
+      <PayrollDemo admin />
     </DashboardLayout>
   );
 };
