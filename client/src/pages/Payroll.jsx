@@ -1,3 +1,4 @@
+import PayrollDemo from '../components/payroll/PayrollDemo';
 import React, { useState, useEffect } from 'react';
 import {
   DollarSign,
@@ -193,6 +194,7 @@ Generated on: ${new Date(slip.createdAt).toLocaleDateString()}
           />
         )}
       </Card>
+      <PayrollDemo  />
     </DashboardLayout>
   );
 };
