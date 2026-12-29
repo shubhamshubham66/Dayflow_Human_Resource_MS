@@ -73,6 +73,7 @@ const App = () => {
           )
         }
       />
+      <Route path="/admin-login" element={isAuthenticated ? <Navigate to={user?.role === "admin" ? "/admin-dashboard" : "/employee-dashboard"} replace /> : <SignIn key="admin" />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
 
       {/* ============ PROTECTED: EMPLOYEE ============ */}
