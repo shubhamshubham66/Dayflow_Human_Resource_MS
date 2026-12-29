@@ -133,7 +133,7 @@ const generatePayroll = async (req, res) => {
 
     // Upsert payroll record
     const payroll = await Payroll.findOneAndUpdate(
-      { employee: employeeId, month: parseInt(month), year: parseInt(year) },
+      { employee: employeeId, month: parseInt(month), year: parseInt(year), status: { $ne: 'paid' } },
       {
         employee: employeeId,
         month: parseInt(month),
@@ -183,14 +183,15 @@ const generatePayroll = async (req, res) => {
 const updatePayrollStatus = async (req, res) => {
   try {
     const { status } = req.body;
-    const payroll = await Payroll.findByIdAndUpdate(
-      req.params.id,
+    if (!['draft', 'generated', 'paid'].includes(status)) return res.status(400).json({ success: false, message: 'Invalid payroll status.' });
+    const payroll = await Payroll.findOneAndUpdate(
+      { _id: req.params.id, status: { $ne: 'paid' } },
       { status, paidOn: status === 'paid' ? new Date() : null },
       { new: true }
     );
 
     if (!payroll) {
-      return res.status(404).json({ success: false, message: 'Payroll record not found.' });
+      return res.status(404).json({ success: false, message: 'Payroll record not found or already paid.' });
     }
 
     res.status(200).json({ success: true, data: payroll });
