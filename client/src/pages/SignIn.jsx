@@ -18,6 +18,7 @@ const SignIn = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
+  const adminMode = location.pathname === '/admin-login';
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [serverError, setServerError] = useState('');
 
@@ -34,7 +35,7 @@ const SignIn = () => {
   } = useFormValidation(
     { email: '', password: '' },
     {
-      email: [required('Email'), isEmail()],
+      email: adminMode ? [required('Username')] : [required('Email'), isEmail()],
       password: [required('Password')],
     }
   );
@@ -49,7 +50,7 @@ const SignIn = () => {
 
     try {
       const data = await login({
-        email: values.email,
+        ...(adminMode ? { username: values.email } : { email: values.email }),
         password: values.password,
       });
 
@@ -82,7 +83,7 @@ const SignIn = () => {
 
   return (
     <AuthLayout
-      title="Welcome back"
+      title={adminMode ? "Admin Login" : "Welcome back"}
       subtitle="Sign in to your Dayflow account"
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
@@ -102,16 +103,16 @@ const SignIn = () => {
 
         {/* Email */}
         <Input
-          label="Email Address"
+          label={adminMode ? "Username" : "Email Address"}
           name="email"
-          type="email"
-          placeholder="john@company.com"
+          type={adminMode ? "text" : "email"}
+          placeholder={adminMode ? "Enter admin username" : "john@company.com"}
           icon={Mail}
           value={values.email}
           onChange={handleChange}
           onBlur={handleBlur}
           error={touched.email ? errors.email : ''}
-          autoComplete="email"
+          autoComplete="username"
         />
 
         {/* Password */}
@@ -148,6 +149,7 @@ const SignIn = () => {
           Sign In
         </Button>
 
+        <p className="text-center text-sm"><Link className="text-primary-500 font-medium" to={adminMode ? "/signin" : "/admin-login"}>{adminMode ? "Employee Sign In" : "Admin Login"}</Link></p>
         {/* Sign Up link */}
         <p className="text-center text-sm text-gray-500 mt-4">
           Don't have an account?{' '}
