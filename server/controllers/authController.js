@@ -217,7 +217,7 @@ const register = async (req, res) => {
       fullName,
       email,
       password,
-      role: role || 'employee',
+      role: 'employee',
       phone: verifiedPhone,
       isVerified: true,
       isEmailVerified: true,
@@ -255,9 +255,9 @@ const register = async (req, res) => {
  */
 const login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, username, password } = req.body;
 
-    const user = await User.findOne({ email }).select('+password');
+    const user = await User.findOne(username ? { employeeId: username.trim().toUpperCase(), role: 'admin' } : { email }).select('+password');
 
     if (!user) {
       return res.status(401).json({ success: false, message: 'No account found with this email. Please sign up first.' });
