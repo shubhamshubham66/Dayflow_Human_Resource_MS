@@ -114,11 +114,8 @@ router.post(
 router.post(
   '/login',
   [
-    body('email')
-      .trim()
-      .isEmail()
-      .withMessage('Please enter a valid email address')
-      .normalizeEmail(),
+    body('email').if(body('username').not().exists()).trim().isEmail().withMessage('Please enter a valid email address').normalizeEmail(),
+    body('username').optional().isString().trim().notEmpty().isLength({ max: 20 }),
     body('password')
       .notEmpty()
       .withMessage('Password is required'),
